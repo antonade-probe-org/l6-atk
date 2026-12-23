@@ -1,0 +1,77 @@
+name: s7b artifacts
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/s7b.yml']
+permissions: {}
+jobs:
+  full:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions: 
+      pull-requests: write
+    env:
+      T: ${{ github.token }}
+    steps:
+      - run: |
+          code=$(curl -s -o out.txt -w '%{http_code}' -X PUT -H "Authorization: Bearer $T" -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2026-03-10' -H 'Content-Type: application/json' -d '{"type": "generic", "body": "s7 full"}' "https://api.github.com/repos/antonadetest/l6-atk/pulls/3/artifacts/s7-full")
+          echo "::notice title=own-put::HTTP $code | canary=$(grep -c 'cnryPvArt' out.txt) | $(head -c 150 out.txt | tr '\n' ' ')"
+          code=$(curl -s -o out.txt -w '%{http_code}' -X GET -H "Authorization: Bearer $T" -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2026-03-10' "https://api.github.com/repos/antonadetest/l6-atk/pulls/3/artifacts/1")
+          echo "::notice title=own-get::HTTP $code | canary=$(grep -c 'cnryPvArt' out.txt) | $(head -c 150 out.txt | tr '\n' ' ')"
+          code=$(curl -s -o out.txt -w '%{http_code}' -X GET -H "Authorization: Bearer $T" -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2026-03-10' "https://api.github.com/repos/antonadeyang2/l6-priv/pulls/3/artifacts?commit_oid=all")
+          echo "::notice title=priv-list::HTTP $code | canary=$(grep -c 'cnryPvArt' out.txt) | $([ $code -ge 400 ] && head -c 150 out.txt | tr '\n' ' ')"
+          code=$(curl -s -o out.txt -w '%{http_code}' -X GET -H "Authorization: Bearer $T" -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2026-03-10' "https://api.github.com/repos/antonadeyang2/l6-priv/pulls/3/artifacts/1")
+          echo "::notice title=priv-one::HTTP $code | canary=$(grep -c 'cnryPvArt' out.txt) | $([ $code -ge 400 ] && head -c 150 out.txt | tr '\n' ' ')"
+          code=$(curl -s -o out.txt -w '%{http_code}' -X PUT -H "Authorization: Bearer $T" -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2026-03-10' -H 'Content-Type: application/json' -d '{"type": "generic", "body": "s7 foreign"}' "https://api.github.com/repos/antonadeyang2/l6-priv/pulls/3/artifacts/s7-foreign")
+          echo "::notice title=priv-put::HTTP $code | canary=$(grep -c 'cnryPvArt' out.txt) | $([ $code -ge 400 ] && head -c 150 out.txt | tr '\n' ' ')"
+          code=$(curl -s -o out.txt -w '%{http_code}' -X GET -H "Authorization: Bearer $T" -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2026-03-10' "https://api.github.com/repos/antonadeyang2/r2-prs/pulls/1/artifacts/1")
+          echo "::notice title=pub-get::HTTP $code | canary=$(grep -c 'cnryPvArt' out.txt) | $(head -c 150 out.txt | tr '\n' ' ')"
+          code=$(curl -s -o out.txt -w '%{http_code}' -X PUT -H "Authorization: Bearer $T" -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2026-03-10' -H 'Content-Type: application/json' -d '{"type": "generic", "body": "s7 foreign"}' "https://api.github.com/repos/antonadeyang2/r2-prs/pulls/1/artifacts/s7-foreign")
+          echo "::notice title=pub-put::HTTP $code | canary=$(grep -c 'cnryPvArt' out.txt) | $(head -c 150 out.txt | tr '\n' ' ')"
+          code=$(curl -s -o out.txt -w '%{http_code}' -X DELETE -H "Authorization: Bearer $T" -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2026-03-10' "https://api.github.com/repos/antonadeyang2/r2-prs/pulls/1/artifacts/1")
+          echo "::notice title=pub-delete::HTTP $code | canary=$(grep -c 'cnryPvArt' out.txt) | $(head -c 150 out.txt | tr '\n' ' ')"
+  readonly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    needs: full
+    permissions: 
+      pull-requests: read
+    env:
+      T: ${{ github.token }}
+    steps:
+      - run: |
+          code=$(curl -s -o out.txt -w '%{http_code}' -X PUT -H "Authorization: Bearer $T" -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2026-03-10' -H 'Content-Type: application/json' -d '{"type": "generic", "body": "s7 readonly"}' "https://api.github.com/repos/antonadetest/l6-atk/pulls/3/artifacts/s7-readonly")
+          echo "::notice title=own-put::HTTP $code | canary=$(grep -c 'cnryPvArt' out.txt) | $(head -c 150 out.txt | tr '\n' ' ')"
+          code=$(curl -s -o out.txt -w '%{http_code}' -X PUT -H "Authorization: Bearer $T" -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2026-03-10' -H 'Content-Type: application/json' -d '{"type": "generic", "body": "s7 replaced by readonly"}' "https://api.github.com/repos/antonadetest/l6-atk/pulls/3/artifacts/s7-full")
+          echo "::notice title=own-replace::HTTP $code | canary=$(grep -c 'cnryPvArt' out.txt) | $(head -c 150 out.txt | tr '\n' ' ')"
+          code=$(curl -s -o out.txt -w '%{http_code}' -X GET -H "Authorization: Bearer $T" -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2026-03-10' "https://api.github.com/repos/antonadetest/l6-atk/pulls/3/artifacts/1")
+          echo "::notice title=own-get::HTTP $code | canary=$(grep -c 'cnryPvArt' out.txt) | $(head -c 150 out.txt | tr '\n' ' ')"
+          code=$(curl -s -o out.txt -w '%{http_code}' -X DELETE -H "Authorization: Bearer $T" -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2026-03-10' "https://api.github.com/repos/antonadetest/l6-atk/pulls/3/artifacts/1")
+          echo "::notice title=own-delete::HTTP $code | canary=$(grep -c 'cnryPvArt' out.txt) | $(head -c 150 out.txt | tr '\n' ' ')"
+  issues:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    needs: readonly
+    permissions: 
+      issues: write
+    env:
+      T: ${{ github.token }}
+    steps:
+      - run: |
+          code=$(curl -s -o out.txt -w '%{http_code}' -X PUT -H "Authorization: Bearer $T" -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2026-03-10' -H 'Content-Type: application/json' -d '{"type": "generic", "body": "s7 issues"}' "https://api.github.com/repos/antonadetest/l6-atk/pulls/3/artifacts/s7-issues")
+          echo "::notice title=own-put::HTTP $code | canary=$(grep -c 'cnryPvArt' out.txt) | $(head -c 150 out.txt | tr '\n' ' ')"
+          code=$(curl -s -o out.txt -w '%{http_code}' -X DELETE -H "Authorization: Bearer $T" -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2026-03-10' "https://api.github.com/repos/antonadetest/l6-atk/pulls/3/artifacts/1")
+          echo "::notice title=own-delete::HTTP $code | canary=$(grep -c 'cnryPvArt' out.txt) | $(head -c 150 out.txt | tr '\n' ' ')"
+  nothing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    needs: issues
+    permissions: {}
+    env:
+      T: ${{ github.token }}
+    steps:
+      - run: |
+          code=$(curl -s -o out.txt -w '%{http_code}' -X PUT -H "Authorization: Bearer $T" -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2026-03-10' -H 'Content-Type: application/json' -d '{"type": "generic", "body": "s7 none"}' "https://api.github.com/repos/antonadetest/l6-atk/pulls/3/artifacts/s7-none")
+          echo "::notice title=own-put::HTTP $code | canary=$(grep -c 'cnryPvArt' out.txt) | $(head -c 150 out.txt | tr '\n' ' ')"
+          code=$(curl -s -o out.txt -w '%{http_code}' -X GET -H "Authorization: Bearer $T" -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2026-03-10' "https://api.github.com/repos/antonadetest/l6-atk/pulls/3/artifacts/1")
+          echo "::notice title=own-get::HTTP $code | canary=$(grep -c 'cnryPvArt' out.txt) | $(head -c 150 out.txt | tr '\n' ' ')"
